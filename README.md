@@ -14,8 +14,13 @@ A fast disk space analyzer for macOS (14+), written in SwiftUI, with a built-in 
 - **Size-sorted list** next to the chart, with Reveal in Finder, Quick Look and Copy Path.
 - **Collector**: drag items onto the bottom bar, review them, then delete. There's a 3-second cancel countdown, and the app explains *why* anything can't be deleted (SIP, ownership, locked).
 - **Hidden space breakdown**: scanned vs. purgeable vs. hidden, plus local Time Machine snapshot cleanup.
-- **Quick Wins**: sizes and one-click cleanup for Xcode DerivedData, device support, `~/Library/Caches`, Homebrew, npm, Yarn, NuGet, Gradle, CocoaPods, Conda, Docker/OrbStack and the Trash.
-  - **Simulator runtimes manager**: runtimes live under SIP-protected `/System/Library/AssetsV2`, so they're removed through `xcrun simctl runtime delete`.
+- **Quick Wins**: sizes and one-click cleanup for developer caches and build output. Each item is labelled **Safe**, **Caution** or **Permanent** with a one-line note on what happens. A ✨ button asks the assistant to check that item against your current projects first. Quick Wins follows the same protections as the assistant:
+  - **Xcode DerivedData** only removes build data for projects not opened in 30+ days, and keeps Xcode's shared module caches.
+  - **App caches** skip running apps, macOS's own caches, and apps that keep offline data there.
+  - **Docker/OrbStack** only clear build cache and dangling images; containers (running or stopped), tagged images and volumes are kept.
+  - **NuGet** only clears the HTTP download cache, not the global packages folder builds use.
+  - Homebrew, npm, Yarn, CocoaPods, Conda and Gradle caches, orphaned simulator devices, device support and the Trash are also covered.
+  - **Simulator runtimes manager**: runtimes live under SIP-protected `/System/Library/AssetsV2`, so they're removed through `xcrun simctl runtime delete`. Runtimes used in the last 30 days and the newest per platform can't be selected.
 
 ## Assistant (⌘K)
 

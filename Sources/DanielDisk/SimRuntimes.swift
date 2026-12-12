@@ -16,6 +16,24 @@ struct SimRuntime: Identifiable, Hashable {
 
     var title: String { "\(platform) \(version) (\(build))" }
 
+    /// Why this runtime can't be selected for deletion, if anything protects it.
+    static func protectionReasons(_ all: [SimRuntime]) -> [String: String] {
+        var reasons: [String: String] = [:]
+        let recent = Date().addingTimeInterval(-30 * 86_400)
+        for r in all where (r.lastUsed ?? .distantPast) >= recent {
+            reasons[r.id] = "Used in the last 30 days"
+        }
+        // The newest runtime per platform is what new simulators and the current Xcode use.
+        func versionKey(_ v: String) -> [Int] { v.split(separator: ".").map { Int($0) ?? 0 } }
+        for platform in Set(all.map(\.platform)) {
+            let newest = all.filter { $0.platform == platform }
+                .max { versionKey($0.version).lexicographicallyPrecedes(versionKey($1.version)) }
+            if let n = newest, reasons[n.id] == nil { reasons[n.id] = "Newest \(platform) runtime" }
+        }
+        for r in all where !r.deletable { reasons[r.id] = "Xcode marks it as not deletable" }
+        return reasons
+    }
+
     static func load() -> [SimRuntime] {
         let r = Shell.run("xcrun simctl runtime list -j")
         guard r.status == 0, let start = r.output.firstIndex(of: "{"),
@@ -56,6 +74,7 @@ struct SimRuntimesView: View {
     var onChange: () -> Void = {}
 
     @State private var runtimes: [SimRuntime] = []
+    @State private var protected: [String: String] = [:]
     @State private var selected: Set<String> = []
     @State private var loading = true
     @State private var working = false
@@ -87,10 +106,13 @@ struct SimRuntimesView: View {
                                 Text(rt.title)
                                 Text(rt.lastUsed.map { "Last used \($0.formatted(date: .abbreviated, time: .omitted))" } ?? "Never used")
                                     .font(.caption).foregroundStyle(.secondary)
+                                if let why = protected[rt.id] {
+                                    Label("Kept: \(why)", systemImage: "lock.fill").font(.caption).foregroundStyle(.green)
+                                }
                             }
                         }
                         .toggleStyle(.checkbox)
-                        .disabled(!rt.deletable || working)
+                        .disabled(protected[rt.id] != nil || working)
                         Spacer()
                         Text(Fmt.bytes(rt.size)).monospacedDigit()
                     }
@@ -109,7 +131,7 @@ struct SimRuntimesView: View {
             HStack {
                 Button("Select unused for 90+ days") {
                     let cutoff = Date().addingTimeInterval(-90 * 86_400)
-                    selected = Set(runtimes.filter { $0.deletable && ($0.lastUsed ?? .distantPast) < cutoff }.map(\.id))
+                    selected = Set(runtimes.filter { protected[$0.id] == nil && ($0.lastUsed ?? .distantPast) < cutoff }.map(\.id))
                 }
                 .disabled(loading || working)
                 Spacer()
@@ -133,7 +155,8 @@ struct SimRuntimesView: View {
     private func reload() async {
         loading = true
         runtimes = await Task.detached { SimRuntime.load() }.value
-        selected = selected.intersection(runtimes.map(\.id))
+        protected = SimRuntime.protectionReasons(runtimes)
+        selected = selected.intersection(runtimes.filter { protected[$0.id] == nil }.map(\.id))
         loading = false
     }
 

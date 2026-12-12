@@ -59,9 +59,9 @@ enum CommandAllowlist {
         "xcrun simctl delete unavailable",
         "brew cleanup --prune=all", "brew cleanup",
         "npm cache clean --force", "yarn cache clean", "pnpm store prune",
-        "dotnet nuget locals all --clear", "pod cache clean --all",
+        "dotnet nuget locals http-cache --clear", "pod cache clean --all",
         "conda clean --all -y", "pip cache purge", "pip3 cache purge",
-        "docker system prune -af", "docker builder prune -af", "docker image prune -af",
+        "docker builder prune -af", "docker image prune -f", "docker image prune -af",
         "go clean -modcache", "gem cleanup",
     ]
 
@@ -357,7 +357,8 @@ final class AssistantModel: ObservableObject {
     /// The app's own safety check on every proposed item; runs off the main thread.
     nonisolated private static func validate(_ proposed: [ProposalItem]) -> [ProposalItem] {
         let guardrail = DevContext.Guard.current()
-        let liveRuntimes = Set(SimRuntime.load().map(\.id))
+        let liveRuntimes = SimRuntime.load()
+        let runtimeProtection = SimRuntime.protectionReasons(liveRuntimes)
         return proposed.map { item -> ProposalItem in
             var it = item
             switch it.kind {
@@ -369,8 +370,8 @@ final class AssistantModel: ObservableObject {
                     it.blocked = "No path given."
                 }
             case "simruntime":
-                if let id = it.runtime_id, liveRuntimes.contains(id) {
-                    it.blocked = nil
+                if let id = it.runtime_id, liveRuntimes.contains(where: { $0.id == id }) {
+                    it.blocked = runtimeProtection[id]
                 } else {
                     it.blocked = "Unknown simulator runtime."
                 }
