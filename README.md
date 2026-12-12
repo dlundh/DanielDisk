@@ -2,6 +2,10 @@
 
 A fast disk space analyzer for macOS (14+), written in SwiftUI, with a built-in Claude assistant that finds space you can safely free. It's my own replacement for DaisyDisk.
 
+![DanielDisk: sunburst of a scanned disk, size-sorted folder list, and the assistant proposing a cleanup](docs/screenshot.png)
+
+<sub>Screenshot rendered from demo data with `Scripts/readme_screenshot.sh`.</sub>
+
 ## Features
 
 - **Disk overview**: every mounted volume with used, purgeable and free space.
@@ -46,6 +50,7 @@ Then grant **Full Disk Access** in System Settings › Privacy & Security › Fu
 | `Scripts/time_daisydisk.sh [dir]` | Times DaisyDisk on the same folder, for comparison |
 | `Scripts/context_preview.sh` | Prints the briefing the assistant receives |
 | `Scripts/assistant_smoketest.sh` | Runs the assistant's Claude invocation outside the app |
+| `Scripts/readme_screenshot.sh` | Renders `docs/screenshot.png` from demo data |
 
 ## Keyboard
 
